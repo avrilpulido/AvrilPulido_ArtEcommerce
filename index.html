@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ecommerce Art - Avril Pulido</title>
+  <meta name="description" content="Galería y tienda de arte: obras históricas. Carrito, totales, persistencia y PayPal sandbox." />
+  <style>
+    /* ====== PALETA: TONOS TIERRA MODERNA & LUJOSA ====== */
+    :root{
+      --bg: #0f0b08;           /* oscuro para contraste */
+      --panel: #1e1613;        /* marrón muy oscuro */
+      --card: #241a17;         /* carta/tiles */
+      --muted: #cbb69b;       /* beige suave */
+      --text: #f6efe6;        /* casi blanco crema */
+      --accent: #b88746;      /* dorado / cobre */
+      --accent-2:#a37540;     /* secundario dorado */
+      --glass: rgba(255,255,255,0.03);
+      --border: rgba(255,255,255,0.06);
+      --success: #27ae60;
+      --danger: #c0392b;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0;padding:24px;font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#0b0806 0%, #19120f 100%); color:var(--text);
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    }
+
+    header{display:flex;gap:20px;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:64px;height:64px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-weight:700;color:var(--panel);font-size:18px}
+    h1{margin:0;font-size:20px}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    /* layout */
+    .wrap{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+    main{min-height:60vh}
+
+    /* filtros */
+    .controls{display:flex;gap:12px;align-items:center}
+    select, input[type=search]{background:var(--panel);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:10px}
+
+    /* grid productos */
+    #productos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+    .producto{background:linear-gradient(180deg,var(--card),#2b211e);border-radius:12px;padding:12px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+    .producto img{width:100%;height:220px;object-fit:cover;border-radius:8px;background:var(--glass)}
+    .meta{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .meta h3{margin:0;font-size:15px}
+    .precio{font-weight:700;color:var(--accent)}
+    .btn-add{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:var(--panel);padding:10px;border-radius:8px;cursor:pointer;font-weight:600}
+    .btn-add:disabled{opacity:0.6;cursor:not-allowed}
+
+    /* carrito */
+    .carrito{background:linear-gradient(180deg,var(--panel),#241a17);padding:16px;border-radius:12px;border:1px solid var(--border)}
+    .carrito h2{margin:0 0 8px}
+    #lista-carrito{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:8px}
+    #lista-carrito li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02)}
+    .qty{display:flex;align-items:center;gap:6px}
+    .qty button{background:transparent;border:1px solid var(--border);padding:6px 8px;border-radius:6px;color:var(--text);cursor:pointer}
+    .remove{background:var(--danger);color:white;border:none;padding:6px 8px;border-radius:6px;cursor:pointer}
+
+    .totales{margin-top:12px;border-top:1px dashed var(--border);padding-top:12px}
+    .totales p{margin:6px 0;font-size:14px}
+    .totales .total{font-size:18px;font-weight:700;color:var(--accent)}
+
+    .acciones{display:flex;gap:8px;margin-top:10px}
+    .vaciar{background:transparent;border:1px solid var(--border);color:var(--text);padding:10px;border-radius:8px;cursor:pointer}
+    .finalizar{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;padding:10px 12px;border-radius:8px;color:var(--panel);cursor:pointer}
+
+    .hint{font-size:13px;color:var(--muted);margin-top:8px}
+
+    footer{margin-top:24px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* responsive */
+    @media (max-width:900px){.wrap{grid-template-columns:1fr} .carrito{order:2}} 
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">AP</div>
+      <div>
+        <h1>Ecommerce Art - Avril Pulido</h1>
+        <div class="subtitle">Obras maestras de la historia · Galería & Venta</div>
+      </div>
+    </div>
+
+    <div class="controls" role="search" aria-label="Controles de búsqueda y filtro">
+      <label for="categoria" class="sr-only">Categoría</label>
+      <select id="categoria" aria-label="Filtrar por categoría">
+        <option value="todos">Todas las categorías</option>
+      </select>
+      <input type="search" id="buscador" placeholder="Buscar obra o artista" aria-label="Buscar obra o artista">
+    </div>
+  </header>
+
+  <div class="wrap">
+    <main>
+      <section id="productos" aria-live="polite" aria-busy="false"></section>
+      <div id="hints" class="hint" style="display:none"></div>
+    </main>
+
+    <aside class="carrito" aria-label="Carrito de compras">
+      <h2>🧾 Carrito de Compras <small id="cantidad-carrito" style="font-weight:600;margin-left:8px;color:var(--muted)"></small></h2>
+
+      <ul id="lista-carrito" aria-live="polite"></ul>
+
+      <div class="totales" aria-hidden="false">
+        <p>Subtotal: <strong id="subtotal-text">$0.00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0.00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0.00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0.00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar">🧼 Vaciar</button>
+        <button id="btn-finalizar" class="finalizar">✅ Finalizar</button>
+      </div>
+
+      <div style="margin-top:12px">
+        <div id="paypal-button-container" style="margin-top:10px;display:none"></div>
+        <p class="hint">🔒 Pago con PayPal (sandbox). Usa tu Client ID de pruebas si quieres simular transacciones.</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    © <span id="year"></span> Avril Pulido · Galería & Venta
+  </footer>
+
+  <!-- PayPal SDK: reemplaza `sb` por tu client-id de sandbox / producción -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD&components=buttons,funding-eligibility"></script>
+
+  <script>
+    /* =====================
+       CONFIG
+       ===================== */
+    const MONEDA = 'USD';
+    const LOCALE = 'en-US';
+    const TAX_RATE = 0.00; // cambiar si aplica impuestos (ej 0.07)
+    const DESCUENTO = 0.00; // descuento fijo
+
+    /* =====================
+       DATASET: Obras (puedes editar / añadir)
+       - id, nombre, precio (Number USD), categoria, img
+       ===================== */
+    const productos = [
+      { id: 1, nombre: 'La Gioconda — Leonardo da Vinci', precio: 250000.00, categoria: 'Renaissance', img: 'https://hips.hearstapps.com/hmg-prod/images/mona-lisa-also-called-la-gioconda-or-la-joconde-c1503-1506-news-photo-1652350725.jpg' },
+      { id: 2, nombre: 'Impresión, sol naciente — Claude Monet', precio: 180000.00, categoria: 'Impressionism', img: 'https://hips.hearstapps.com/hmg-prod/images/impression-sunrise-by-claude-monet-paris-mus-c3-a9e-marmottan-news-photo-1652352017.jpg' },
+      { id: 3, nombre: 'Cueva de Altamira — Arte Rupestre', precio: 30000.00, categoria: 'Prehistoric', img: 'https://hips.hearstapps.com/hmg-prod/images/cuevas-altamira-1547643201.jpg' },
+      { id: 4, nombre: 'Las Meninas — Diego Velázquez', precio: 180000.00, categoria: 'Baroque', img: 'https://hips.hearstapps.com/hmg-prod/images/las-meninas-by-diego-velazquez-from-the-worlds-greatest-news-photo-1652351734.jpg' },
+      { id: 5, nombre: 'La Capilla Sixtina — Miguel Ángel', precio: 220000.00, categoria: 'Renaissance', img: 'https://hips.hearstapps.com/hmg-prod/images/the-creation-of-adam-by-michelangelo-is-painted-on-the-news-photo-1652350574.jpg' }
+    ];
+
+    /* =====================
+       ESTADO + SELECTORES
+       ===================== */
+    let carrito = new Map();
+
+    const el = {
+      contProds: document.getElementById('productos'),
+      lista: document.getElementById('lista-carrito'),
+      subtotal: document.getElementById('subtotal-text'),
+      impuestos: document.getElementById('impuestos-text'),
+      descuento: document.getElementById('descuento-text'),
+      total: document.getElementById('total-text'),
+      cantidad: document.getElementById('cantidad-carrito'),
+      select: document.getElementById('categoria'),
+      buscador: document.getElementById('buscador'),
+      btnVaciar: document.getElementById('btn-vaciar'),
+      btnFinal: document.getElementById('btn-finalizar'),
+      paypal: document.getElementById('paypal-button-container'),
+      hints: document.getElementById('hints')
+    };
+
+    const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA });
+
+    /* =====================
+       RENDER: productos
+       ===================== */
+    function generarCategorias(){
+      const cats = new Set(productos.map(p => p.categoria));
+      cats.forEach(c=>{
+        const opt = document.createElement('option'); opt.value = c; opt.textContent = c; el.select.appendChild(opt);
+      });
+    }
+
+    function renderProductos(lista){
+      el.contProds.setAttribute('aria-busy','true');
+      el.contProds.innerHTML = '';
+
+      if(!Array.isArray(lista) || lista.length===0){
+        el.hints.style.display = 'block';
+        el.hints.innerHTML = 'No hay productos para mostrar. Edita el array <code>productos</code> en el script.';
+        el.contProds.setAttribute('aria-busy','false');
+        return;
+      }
+      el.hints.style.display = 'none';
+
+      lista.forEach(p=>{
+        const art = document.createElement('article'); art.className = 'producto';
+        art.innerHTML = `
+          <img src="${p.img}" alt="${p.nombre}" loading="lazy">
+          <div class="meta">
+            <h3>${p.nombre}</h3>
+            <div class="precio">${money.format(Number(p.precio)||0)}</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px">
+            <small style="color:var(--muted)">${p.categoria}</small>
+            <button class="btn-add" data-add="${p.id}" aria-label="Agregar ${p.nombre} al carrito">Agregar</button>
+          </div>
+        `;
+        const img = art.querySelector('img');
+        img.addEventListener('error', ()=>{ img.src = 'https://via.placeholder.com/600x400?text=Imagen+no+disponible'; img.alt = p.nombre + ' (imagen no disponible)'; });
+        el.contProds.appendChild(art);
+      });
+      el.contProds.setAttribute('aria-busy','false');
+    }
+
+    /* =====================
+       FILTRADO + BUSCADOR
+       ===================== */
+    function filtrar(){
+      const cat = el.select.value;
+      const q = el.buscador.value.trim().toLowerCase();
+      let data = productos.slice();
+      if(cat !== 'todos') data = data.filter(p=> p.categoria === cat);
+      if(q) data = data.filter(p => (p.nombre||'').toLowerCase().includes(q) || (p.categoria||'').toLowerCase().includes(q));
+      renderProductos(data);
+      localStorage.setItem('art_filter', JSON.stringify({cat,q}));
+    }
+
+    function cargarFiltro(){
+      const f = JSON.parse(localStorage.getItem('art_filter') || 'null');
+      if(f){ el.select.value = f.cat || 'todos'; el.buscador.value = f.q || ''; }
+    }
+
+    /* =====================
+       CARRITO (Map) + PERSISTENCIA
+       ===================== */
+    function persist(){ localStorage.setItem('art_carrito', JSON.stringify(Array.from(carrito.entries())));}    
+    function load(){ const data = localStorage.getItem('art_carrito'); if(data) carrito = new Map(JSON.parse(data)); }
+
+    function totales(){
+      const subtotal = [...carrito.values()].reduce((s,it)=> s + Number(it.precio||0)*Number(it.cantidad||0), 0);
+      const descuento = Math.min(DESCUENTO, subtotal);
+      const base = subtotal - descuento;
+      const impuestos = +(base * TAX_RATE).toFixed(2);
+      const total = +(base + impuestos).toFixed(2);
+      const cantidad = [...carrito.values()].reduce((s,it)=> s + Number(it.cantidad||0), 0);
+      return { subtotal, descuento, impuestos, total, cantidad };
+    }
+
+    function pintarCarrito(){
+      el.lista.innerHTML = '';
+      carrito.forEach(item=>{
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div style="flex:1">
+            <strong style="font-size:13px">${item.nombre}</strong>
+            <div style="font-size:12px;color:var(--muted)">${money.format(item.precio)} each</div>
+          </div>
+          <div class="qty">
+            <button data-dec="${item.id}" aria-label="Disminuir cantidad">−</button>
+            <span aria-live="polite">${item.cantidad}</span>
+            <button data-inc="${item.id}" aria-label="Aumentar cantidad">+</button>
+            <button class="remove" data-del="${item.id}" aria-label="Eliminar">✖</button>
+          </div>
+        `;
+        el.lista.appendChild(li);
+      });
+
+      const {subtotal,descuento,impuestos,total,cantidad} = totales();
+      el.subtotal.textContent = money.format(subtotal);
+      el.descuento.textContent = money.format(descuento);
+      el.impuestos.textContent = money.format(impuestos);
+      el.total.textContent = money.format(total);
+      el.cantidad.textContent = cantidad ? `(${cantidad})` : '';
+
+      el.paypal.style.display = total > 0 ? 'block' : 'none';
+      renderPayPal(total);
+    }
+
+    function add(id){
+      const p = productos.find(x=> x.id === id);
+      if(!p){ alert('Producto no encontrado.'); return; }
+      const it = carrito.get(id);
+      if(it) it.cantidad++; else carrito.set(id, {...p, cantidad:1});
+      persist(); pintarCarrito();
+    }
+    function dec(id){ const it = carrito.get(id); if(!it) return; it.cantidad--; if(it.cantidad<=0) carrito.delete(id); persist(); pintarCarrito(); }
+    function del(id){ carrito.delete(id); persist(); pintarCarrito(); }
+
+    /* =====================
+       PAYPAL (Sandbox)
+       ===================== */
+    let paypalRenderedTotal = null;
+    function renderPayPal(total){
+      if(!window.paypal) return;
+      // No render si total 0
+      if(total <= 0){ paypalRenderedTotal = null; el.paypal.innerHTML = ''; return; }
+      // Evitar re-render innecesario
+      if(paypalRenderedTotal === total && el.paypal.childElementCount > 0) return;
+      paypalRenderedTotal = total;
+      el.paypal.innerHTML = '';
+
+      paypal.Buttons({
+        style:{layout:'vertical', color:'gold', shape:'rect', label:'paypal'},
+        createOrder: (data, actions) => {
+          return actions.order.create({
+            purchase_units: [{ amount: { value: total.toFixed(2), currency_code: MONEDA } }]
+          });
+        },
+        onApprove: (data, actions) => {
+          return actions.order.capture().then(details => {
+            const payer = details.payer?.name?.given_name || 'cliente';
+            alert(`¡Gracias ${payer}! Pago aprobado (simulado).`);
+            carrito.clear(); persist(); pintarCarrito();
+          });
+        },
+        onError: err => { console.error(err); alert('Ocurrió un error con el pago. Revisa consola.'); }
+      }).render('#paypal-button-container');
+    }
+
+    /* =====================
+       EVENTOS (delegación)
+       ===================== */
+    document.addEventListener('click', e=>{
+      const addBtn = e.target.closest('[data-add]'); if(addBtn) return add(+addBtn.dataset.add);
+      const incBtn = e.target.closest('[data-inc]'); if(incBtn) return add(+incBtn.dataset.inc);
+      const decBtn = e.target.closest('[data-dec]'); if(decBtn) return dec(+decBtn.dataset.dec);
+      const delBtn = e.target.closest('[data-del]'); if(delBtn) return del(+delBtn.dataset.del);
+    });
+
+    el.select.addEventListener('change', filtrar);
+    el.buscador.addEventListener('input', () => { /* debounce mínimo */ setTimeout(filtrar, 120); });
+
+    el.btnVaciar.addEventListener('click', ()=>{ if(confirm('¿Vaciar carrito?')){ carrito.clear(); persist(); pintarCarrito(); }});
+    el.btnFinal.addEventListener('click', ()=>{
+      if(carrito.size===0) return alert('Carrito vacío. Agrega productos para finalizar.');
+      // Aquí podrías abrir un formulario de contacto / checkout real
+      alert('Pedido confirmado (simulado). Gracias por tu compra.'); carrito.clear(); persist(); pintarCarrito();
+    });
+
+    /* =====================
+       INIT
+       ===================== */
+    (function init(){
+      // año footer
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      generarCategorias();
+      cargarFiltro();
+      renderProductos(productos);
+      load();
+      pintarCarrito();
+      document.getElementById('productos')?.focus({preventScroll:true});
+    })();
+  </script>
+</body>
+</html>
